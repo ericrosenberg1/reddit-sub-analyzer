@@ -117,6 +117,15 @@ class SentryDataCollectionTests(SimpleTestCase):
         for marker in (BODY_MARKER, COOKIE_MARKER, QUERY_MARKER, HEADER_MARKER, "203.0.113.77"):
             self.assertNotIn(marker, text)
 
+    def test_frame_locals_hold_no_request_data(self):
+        """Frame locals are in the wire here, unlike text(). A view's `request`
+        local serialises as its repr, with the full path and query string, and
+        the SDK's default denylist has no term for the name."""
+        self._post_boom()
+        wire = json.dumps(self.capture.payloads(), default=str)
+        for marker in (QUERY_MARKER, COOKIE_MARKER, HEADER_MARKER, BODY_MARKER, "203.0.113.77"):
+            self.assertNotIn(marker, wire)
+
     def test_no_user_identity_on_the_event(self):
         self._post_boom()
         self.assertFalse(self.capture.items("event")[0].payload.json.get("user"))
