@@ -21,7 +21,14 @@ DATA_COLLECTION = {
     "http_headers": {"request": {"mode": "off"}},
     "cookies": {"mode": "off"},
     "url_query_params": {"mode": "off"},
-    "stack_frame_variables": {"mode": "denylist"},
+    # The SDK's denylist filters locals named like password, token, key and
+    # session. A `request` local still serialises as its repr, which carries
+    # the full path and query string, so filter it and the other names that
+    # hold user input too.
+    "stack_frame_variables": {
+        "mode": "denylist",
+        "terms": ["request", "email", "cookie", "header", "body"],
+    },
 }
 
 
@@ -49,6 +56,9 @@ def init_sentry(dsn, **overrides):
         ],
         "traces_sample_rate": 0.1,
         "data_collection": DATA_COLLECTION,
+        # Still valid in 3.x. http_bodies=[] already drops bodies, this keeps
+        # the integrations from reading them at all.
+        "max_request_body_size": "never",
     }
     kwargs.update(overrides)
     sentry_sdk.init(**kwargs)
