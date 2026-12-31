@@ -91,13 +91,18 @@ class RateLimitMiddleware:
         return self.get_response(request)
 
     def _get_client_ip(self, request):
-        """Get the client IP address, considering proxies."""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0].strip()
-        else:
-            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
-        return ip
+        """The visitor's address, as reported by our own proxies.
+
+        Each proxy adds the address it saw to the end of X-Forwarded-For, and the visitor can
+        put anything before that. So we count back from the end by TRUSTED_PROXY_COUNT and
+        ignore the header when no proxy is configured.
+        """
+        remote = request.META.get('REMOTE_ADDR', '127.0.0.1')
+        count = settings.TRUSTED_PROXY_COUNT
+        hops = [h.strip() for h in request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')]
+        if count < 1 or len(hops) < count:
+            return remote
+        return hops[-count] or remote
 
     def _check_rate_limit(self, client_ip, limit_type):
         """Check if request is within rate limit. Returns True if allowed."""

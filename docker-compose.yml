@@ -1,8 +1,8 @@
 services:
   redis:
+    # No "ports" here or on postgres: the other services reach both over the Compose network,
+    # and a published port would open them to everyone who can reach this machine.
     image: redis:7.4-alpine
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -15,10 +15,8 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${DB_POSTGRES_USER:-subsearch}
-      POSTGRES_PASSWORD: ${DB_POSTGRES_PASSWORD:-subsearch}
+      POSTGRES_PASSWORD: ${DB_POSTGRES_PASSWORD:?set DB_POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${DB_POSTGRES_DB:-subsearch}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -43,7 +41,7 @@ services:
       - DB_POSTGRES_HOST=postgres
       - DB_POSTGRES_PORT=5432
       - DB_POSTGRES_USER=${DB_POSTGRES_USER:-subsearch}
-      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:-subsearch}
+      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:?set DB_POSTGRES_PASSWORD in .env}
       - DB_POSTGRES_DB=${DB_POSTGRES_DB:-subsearch}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
@@ -70,7 +68,7 @@ services:
       - DB_POSTGRES_HOST=postgres
       - DB_POSTGRES_PORT=5432
       - DB_POSTGRES_USER=${DB_POSTGRES_USER:-subsearch}
-      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:-subsearch}
+      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:?set DB_POSTGRES_PASSWORD in .env}
       - DB_POSTGRES_DB=${DB_POSTGRES_DB:-subsearch}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
@@ -95,7 +93,7 @@ services:
       - DB_POSTGRES_HOST=postgres
       - DB_POSTGRES_PORT=5432
       - DB_POSTGRES_USER=${DB_POSTGRES_USER:-subsearch}
-      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:-subsearch}
+      - DB_POSTGRES_PASSWORD=${DB_POSTGRES_PASSWORD:?set DB_POSTGRES_PASSWORD in .env}
       - DB_POSTGRES_DB=${DB_POSTGRES_DB:-subsearch}
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
